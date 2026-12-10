@@ -35,6 +35,9 @@ jobs:
         with:
           path: website/build
   deploy:
+    # GitHub Pages belongs to the upstream project; forks should validate the
+    # site build but must not attempt to deploy to the upstream Pages project.
+    if: github.repository == 'ilyamiro/serpantinum'
     needs: build
     runs-on: ubuntu-latest
     environment:
