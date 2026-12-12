@@ -44,6 +44,7 @@ ShellOverlayWindow {
     property int configRevision: 0
     property bool appsLoaded: false
     property bool ranksDirty: false
+    property bool _rankFetchNeeded: true
     property string _lastRankText: ""
     property string _lastLauncherConfigJson: ""
     property bool _destroyed: false
@@ -78,9 +79,13 @@ ShellOverlayWindow {
         filterDebounceTimer.restart();
     }
 
+    property string _lastSavedTab: ""
+
     function saveLastTab() {
-        if (lastTabWatcher.path !== "") {
-            lastTabWatcher.setText(currentTabIndex + "\n");
+        let next = String(currentTabIndex);
+        if (lastTabWatcher.path !== "" && next !== launcherWindow._lastSavedTab) {
+            launcherWindow._lastSavedTab = next;
+            lastTabWatcher.setText(next + "\n");
         }
     }
 
@@ -117,6 +122,7 @@ ShellOverlayWindow {
             if (val !== "") {
                 let idx = parseInt(val);
                 if (!isNaN(idx) && (idx >= 0 && idx <= 3)) {
+                    launcherWindow._lastSavedTab = String(idx);
                     launcherWindow._applyingSavedTab = true;
                     launcherWindow.currentTabIndex = idx;
                     tabSwitch.currentIndex = idx;
@@ -171,13 +177,13 @@ ShellOverlayWindow {
         if (typeof Config !== "undefined" && Config.rawSettings) {
             _lastLauncherConfigJson = JSON.stringify(Config.rawSettings.launcher || null);
         }
-        if (smartRanking) {
-            rankFetcher.running = true;
-        }
-        loadApps();
-        appsLoaded = true;
-        if (isVisible) {
-            runCurrentTabFilter("");
+        if (!isVisible) {
+            if (smartRanking) {
+                _rankFetchNeeded = false;
+                rankFetcher.running = true;
+            }
+            loadApps();
+            appsLoaded = true;
         }
     }
 
@@ -495,11 +501,13 @@ ShellOverlayWindow {
             }
             filterDebounceTimer.stop();
             runCurrentTabFilter("");
-            if (launcherWindow.smartRanking && !rankFetcher.running) {
+            if (launcherWindow.smartRanking && launcherWindow._rankFetchNeeded && !rankFetcher.running) {
+                launcherWindow._rankFetchNeeded = false;
                 rankFetcher.running = true;
             }
             launcherWindow.acquireFocus();
         } else {
+            launcherWindow._rankFetchNeeded = true;
             itemsIntroSequence.stop();
             filterDebounceTimer.stop();
             launcherWindow.stopFocusAcquire();

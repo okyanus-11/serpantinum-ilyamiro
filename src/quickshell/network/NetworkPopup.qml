@@ -105,7 +105,7 @@ HostedPanel {
             (t === "eth" && popupWindowRoot.ethPresent);
         if (!present) return;
         popupWindowRoot.tabRequested = true;
-        if (popupWindowRoot.activeMode === t) modeFile.setText(t + "\n");
+        if (popupWindowRoot.activeMode === t) popupWindowRoot.writeModeFile(t);
         else popupWindowRoot.activeMode = t;
     }
 
@@ -188,7 +188,6 @@ HostedPanel {
             powerMinSpinTimer.stop();
             introPlayTimer.stop();
             popupWindowRoot.stopFocusTimer();
-            mainPollerTimer.stop();
             popupWindowRoot.pendingWifiId = "";
             popupWindowRoot.pendingWifiSsid = "";
             popupWindowRoot.pendingPairThenConnect = "";
@@ -278,6 +277,7 @@ HostedPanel {
         visible: false
         Connections {
             target: Bluetooth
+            enabled: popupWindowRoot.visible
             ignoreUnknownSignals: true
             function onDefaultAdapterChanged() {
                 popupWindowRoot.rebuildBtData(false);
@@ -285,6 +285,7 @@ HostedPanel {
         }
         Connections {
             target: Bluetooth.defaultAdapter || null
+            enabled: popupWindowRoot.visible
             ignoreUnknownSignals: true
             function onEnabledChanged() {
                 if (popupWindowRoot.visible) popupWindowRoot.startBtScan();
@@ -296,6 +297,7 @@ HostedPanel {
         }
         Connections {
             target: (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.devices) ? Bluetooth.defaultAdapter.devices : null
+            enabled: popupWindowRoot.visible
             ignoreUnknownSignals: true
             function onObjectInsertedPost(object, index) {
                 popupWindowRoot.requestBtRebuild();
@@ -516,7 +518,7 @@ HostedPanel {
     }
 
     readonly property string cacheDir: Caching.getCacheDir("network")
-    readonly property string modeFilePath: cacheDir + "/mode"
+    readonly property string modeFilePath: (Caching.xdgRuntimeDir !== "" ? Caching.getRunDir("network") : cacheDir) + "/mode"
 
     Shortcut {
         sequence: "Tab"
@@ -595,6 +597,13 @@ HostedPanel {
 
     property bool ignoreNextModeFileUpdate: false
     property bool tabRequested: false
+    property string _lastSavedMode: ""
+
+    function writeModeFile(mode) {
+        if (!mode || mode === popupWindowRoot._lastSavedMode) return;
+        popupWindowRoot._lastSavedMode = mode;
+        modeFile.setText(mode + "\n");
+    }
 
     FileView {
         id: modeFile
@@ -603,11 +612,19 @@ HostedPanel {
         printErrors: false
         onFileChanged: reload()
         onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) modeFile.setText(popupWindowRoot.activeMode + "\n");
+            if (error === FileViewError.FileNotFound) {
+                popupWindowRoot._lastSavedMode = "";
+                popupWindowRoot.writeModeFile(popupWindowRoot.activeMode);
+            }
         }
         onLoaded: {
-            if (popupWindowRoot.tabRequested) return;
             let mode = text().trim();
+            if (mode === "wifi" || mode === "bt" || mode === "eth") {
+                if (!popupWindowRoot.tabRequested || popupWindowRoot.activeMode === mode) {
+                    popupWindowRoot._lastSavedMode = mode;
+                }
+            }
+            if (popupWindowRoot.tabRequested) return;
             if ((mode === "wifi" || mode === "bt" || mode === "eth") && popupWindowRoot.activeMode !== mode) {
                 if ((mode === "eth" && popupWindowRoot.ethPresent) ||
                     (mode === "wifi" && popupWindowRoot.wifiPresent) ||
@@ -860,7 +877,7 @@ HostedPanel {
     onActiveModeChanged: {
         popupWindowRoot.cardIntroDelay = 0;
         if (!popupWindowRoot.ignoreNextModeFileUpdate) {
-            modeFile.setText(popupWindowRoot.activeMode + "\n");
+            popupWindowRoot.writeModeFile(popupWindowRoot.activeMode);
         }
         popupWindowRoot.ignoreNextModeFileUpdate = false;
 
@@ -1467,6 +1484,9 @@ HostedPanel {
         interval: popupWindowRoot.hasPendingOps ? 1000 : 3000
         running: popupWindowRoot.visible && popupWindowRoot.activeMode === "bt" && popupWindowRoot.isBtConn
         repeat: true
+        onRunningChanged: {
+            if (!running) btProfilePoller.running = false;
+        }
         onTriggered: {
             if (!btProfilePoller.running) btProfilePoller.running = true;
         }

@@ -2490,7 +2490,8 @@
       "status_log": "Log: {path}",
       "repairing_links": "Repairing Serpantinum command links. Administrator permission may be required.",
       "links_repaired": "Command links repaired.",
-      "repair_failed": "Could not repair the command links."
+      "repair_failed": "Could not repair the command links.",
+      "requirements_missing": "Serpantinum {version} still needs system components that didn't install. Check the warnings above, then run serpantinum update again."
     }
   },
   "daemon": {
@@ -2935,11 +2936,11 @@
     "title": "What's new",
     "exit": "Exit",
     "notes": {
-      "bar_dock": "Bar dock module with an app picker",
-      "video_widget": "Video widget face",
-      "github_compact": "Compact variant for the GitHub widget",
-      "lyrics_font_size": "Font size control for the lyrics faces",
-      "wallpaper_bing": "Wallpaper search now has a Bing fallback"
+      "prism_focus": "New Prism look for the focus module",
+      "preset_leaderboard": "Preset author leaderboard, sorted by downloads, likes or trending",
+      "dock_reorder": "Drag to reorder apps in the bar dock",
+      "gallery_drag": "Drag scrolling in the gallery wallpaper picker",
+      "performance": "Performance improvements: lower CPU and memory use across the shell"
     }
   }
 }
